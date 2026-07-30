@@ -1,51 +1,71 @@
 # Automation: Send and Schedule emails in Python
-import os
+from os import getenv
 import smtplib
 from email.message import EmailMessage
 from email.utils import formataddr
 from pathlib import Path
-
 from dotenv import load_dotenv
+import logging
+import smtplib
+
+logger = logging.getLogger(__name__)
+
+
+# Load the environment variables
+MY_FILE = Path(__file__)
+SOURCE_DIR = MY_FILE.resolve().parent if "__file__" in locals() else Path.cwd()
+ENV_VARS = SOURCE_DIR / ".env"
+load_dotenv(ENV_VARS)
 
 """
 Here we will setup the email service provider we'll use:
 Such as the port and server: e.g. server=outlook and  port=587
 """
-PORT = 587
-EMAIL_SERVER = "smtp.gmail.com"
-
-
-# Load the environment variables
-current_file_directory = Path(__file__)
-env_path = current_file_directory.resolve().parent if "__file__" in locals() else Path.cwd()
-env_vars = env_path / ".env"
-load_dotenv(env_vars)
+PORT = int(getenv("SMTP_PORT"))
+EMAIL_SERVER = getenv("SMTP_SERVER")
 
 # Read the environment variables
-sender_email = os.getenv("EMAIL")
-passwd_email = os.getenv("PASSWORD")
+sender_email = getenv("EMAIL")
+passwd_email = getenv("PASSWORD")
+sender_name = getenv("SENDER_NAME")
+sender_department = getenv("SENDER_DEPARTMENT")
+sender_company = getenv("COMPANY")
+company_phrase = getenv("COMPANY_PHRASE")
 
+required = {
+    "EMAIL": sender_email,
+    "PASSWORD": passwd_email,
+    "SENDER_NAME": sender_name,
+    "SENDER_DEPARTMENT": sender_department,
+    "COMPANY": sender_company,
+}
 
+for key, value in required.items():
+    if not value:
+        raise ValueError(f"Missing environment variable: {key}")
 
-def send_email(subject, receiver_email, client_name, due_date, invoice_no, amount):
-    # Create the base text email message
+def send_email_now(subject, receiver_email, client_name, due_date, invoice_no, amount):
     msg = EmailMessage()
     msg["Subject"] = subject
-    msg["From"] = formataddr(("Design & Data Industries.Co", f"{sender_email}"))
+    msg["From"] = formataddr((f"{sender_company} - {sender_department}", f"{sender_email}"))
     msg["To"] = receiver_email
     msg["BCC"] = sender_email
 
 
-    # This is now our plain text email message version and will be our backup solution
-    # Because nowadays, almost all email softwares out there support HTML emails
     msg.set_content(
         f"""\
 Hi {client_name},
 We hope you are doing well.
-We just wanted to drop you a quick note to remind you that {amount} USD in respect of our invoice {invoice_no} is due for payment on {due_date}.
-We would really be grateful if you could confirm that everything is on track for payment.
-Best regards
-YOUR NAME
+This is a friendly reminder that payment of {amount} USD for invoice {invoice_no} is due on {due_date}.
+Please let us know if everything is on track for payment or if you have any questions.
+
+
+Best regards,
+{sender_name}
+{sender_department}
+{sender_company}
+
+{company_phrase}
 """)
 
     # The HTML version of msgcontent. This converts the message into a multipart/alternative
@@ -57,10 +77,17 @@ YOUR NAME
     <body>
         <p>Hi {client_name},</p>
         <p>We hope you are doing well.</p>
-        <p>We just wanted to drop you a quick note to remind you that <strong>{amount} USD</strong> in respect of our invoice {invoice_no} is due for payment on <strong>{due_date}</strong>.</p>
-        <p>We would really be grateful if you could confirm that everything is on track for payment.</p>
-        <p>Best regards</p>
-        <p>YOUR NAME</p>
+        <p>This is a friendly reminder that payment of <strong>{amount} USD</strong> for invoice {invoice_no} is due on <strong>{due_date}</strong>.</p>
+        <p>Please let us know if everything is on track for payment or if you have any questions.</p>
+        <p>Best regards,</p>
+
+        <p>
+            <strong>{sender_name}</strong><br>
+            {sender_department}<br>
+            {sender_company}
+        </p>
+
+        <p><em>{company_phrase}</em></p>
     </body>
 </html>
 
@@ -68,48 +95,46 @@ YOUR NAME
     )
 
     # Now that we have our email body text, we are ready to send it
-    # We use context manage to send our email
-    with smtplib.SMTP(EMAIL_SERVER, PORT) as server:
-        server.starttls()
-        server.login(sender_email, passwd_email)
-        server.sendmail(sender_email, receiver_email, msg.as_string())
+    try:
+        with smtplib.SMTP(EMAIL_SERVER, PORT, timeout=30) as server:
+            server.starttls()
+            server.login(sender_email, passwd_email)
+            server.send_message(msg)
+
+        logger.info(f"Email successfully sent to {receiver_email}")
+
+    except smtplib.SMTPAuthenticationError:
+        logger.error(
+            "Authentication failed. "
+            "Check EMAIL or PASSWORD in your .env file."
+        )
+        raise
+
+    except smtplib.SMTPConnectError:
+        logger.error("Could not connect to the SMTP server.")
+        raise
+
+    except smtplib.SMTPRecipientsRefused:
+        logger.error(f"Recipient address rejected: {receiver_email}")
+        raise
+
+    except smtplib.SMTPException as e:
+        logger.error(f"SMTP error occurred: {e}")
+        raise
+
+    except Exception as e:
+        logger.exception(f"Unexpected error: {e}")
+        raise
+
+    
 
 
 if __name__ == "__main__":
-    send_email(
-        subject="Invoice Reminder",
+    send_email_now(
+        subject="Payment Reminder",
         client_name="John Doe",
-        # receiver_email="logorythms.testuser@gmail.com",
-        # receiver_email="cypherryogenzzz777@gmail.com",
-        receiver_email="raymayrain@gmail.com",
+        receiver_email="example@gmail.com",
         due_date="31, July 2026",
         invoice_no="INV-21-12-009",
         amount="50",
     )
-
-
-
-"""
-I want my code to be able to open a spreadsheet, then go through each row and check if customers have paid
-
-If customers have not paid, then it should execute the code and send in the reminder
-
-
-The spreadsheet should have the following columns:
-email | name | invoice_no | amount | due_date | reminder_date | has_paid
-
-I also want to find a way for Python to automatically detect the reminder_date..
-If the reminder_date is today, then the code should execute, else it will not do anything
-
-
-
-
-We somehow need to access the spreadsheet if it's in docs.google.com
-We have two routes: Secure and Insecure
-
-For this project, we'll use the Insecure one. However there are many tutorials on YouTube on accessing your
-spreadsheet using your credentials, which is of course more secure..
-
-INSECURE ROUTE:
-    --set your googl's doc General Access to "Anyone with the link"
-"""
