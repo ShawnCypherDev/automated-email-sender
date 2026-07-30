@@ -1,0 +1,57 @@
+## Sending and scheduling emails in Python
+
+What we usually need:
+--------------------
+  1 -- an invoice_data spreadsheet: it contains customer data:
+           -- email, name, invoice_num, amount, due_date, remind_date and has_paid (yes/no)
+
+
+To send email, gmail would need a username and password, which would be bad to store those directly to your send_email.py script.
+So instead, we'll have to store those credentials in .env. So when we push our code to Github, we want it to ignore the .env file
+since it contains my credentials
+
+Here's how:
+    --we'll create a gitignore file
+    --head over to "  https://www.toptal.com/developers/gitignore/  " website
+        --type "python" then click on the create button
+        --copy the code and paste it in gitignore file
+
+    2 -- last step: the deployment on a server
+    Because ideally, we don't wanna trigger our Python script manually. Instead, we want to schedule it on a server that will run our script daily.
+    Before deploying it, we need to let the server know which external libraries we need, which we'll store in requirements.txt file
+        --cloud platforms to use:
+            for this project, I'll use deta cloud service
+
+    2.2 According to chatgpt, I can also use Windows Task Scheduler
+        step 1 -- Open Task Scheduler: Win+R, type taskschd.msc
+        Step 2 -- Create a New Task: Click Create Task(not "Basic Task")
+        Step 3 -- General Tab Name it something like
+                    Invoice Email Automation
+                    Check:
+                        ✔ Run whether user is logged on or not
+                        ✔ Run with highest privileges
+        Step 4 -- Trigger
+                    Click New...
+                    Choose Daily
+
+                    For example:
+                    Every day
+                    08:00 AM
+
+        Step 6 -- Action
+                    Click New...
+
+                    Program: python.exe
+                    For example C:\Users\Cypher\AppData\Local\Programs\Python\Python313\python.exe
+
+                    Arguments: main.py
+
+                    Put the folder containing your scripts.
+                        Example
+                        C:\Projects\InvoiceAutomation
+
+                        NOT
+
+                        C:\Projects\InvoiceAutomation\main.py
+
+                    Click OK, Done.
