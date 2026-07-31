@@ -3,9 +3,9 @@ from pathlib import Path
 from datetime import date
 from send_email import send_email_now, sender_company
 from os.path import join
+from os import makedirs
 import logging
-
-logger = logging.getLogger(__name__)
+from logger import logger, LOG_DB
 
 FILE_PATH = Path(__file__)
 SOURCE_DIR = FILE_PATH.resolve().parent if "__file__" in locals() else Path.cwd()
@@ -40,7 +40,7 @@ def query_data_and_send_email(df):
                     invoice_no=row["invoice_no"],
                     amount=row["amount"]
                 )
-                df.loc[index, "email_sent"] = True
+                #df.loc[index, "email_sent"] = True
                 email_counter += 1
             except Exception as e:
                 logger.error(f"Failed to send email to {row['email']}: {e}")
@@ -48,12 +48,16 @@ def query_data_and_send_email(df):
     df.to_excel(SPREADSHEET_PATH, index=False)
     return f"Total Emails Sent: {email_counter}"
 
+LOGS_PATH = "logs"
+makedirs(LOGS_PATH, exist_ok=True)
+
 if __name__ == "__main__":
     logging.basicConfig(
     level=logging.INFO,
-    format="%(asctime)s | %(levelname)s | %(message)s",
+    format="%(asctime)s | %(name)s | %(levelname)s | %(message)s",
+    datefmt='%Y-%m-%d %H:%M:%S',
     handlers=[
-        logging.FileHandler("email_sender.log"),
-        logging.StreamHandler()
-    ])
+        logging.FileHandler(LOG_DB),
+        logging.StreamHandler() # Sends logs to the console (terminal).
+      ])
     logger.info(query_data_and_send_email(customers))

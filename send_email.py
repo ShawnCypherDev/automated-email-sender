@@ -5,10 +5,8 @@ from email.message import EmailMessage
 from email.utils import formataddr
 from pathlib import Path
 from dotenv import load_dotenv
-import logging
 import smtplib
-
-logger = logging.getLogger(__name__)
+from logger import logger
 
 
 # Load the environment variables
