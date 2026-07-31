@@ -5,7 +5,6 @@ from email.message import EmailMessage
 from email.utils import formataddr
 from pathlib import Path
 from dotenv import load_dotenv
-import smtplib
 from logger import logger
 
 
@@ -19,7 +18,7 @@ load_dotenv(ENV_VARS)
 Here we will setup the email service provider we'll use:
 Such as the port and server: e.g. server=outlook and  port=587
 """
-PORT = int(getenv("SMTP_PORT"))
+PORT = getenv("SMTP_PORT")
 EMAIL_SERVER = getenv("SMTP_SERVER")
 
 # Read the environment variables
@@ -33,6 +32,8 @@ company_phrase = getenv("COMPANY_PHRASE")
 required = {
     "EMAIL": sender_email,
     "PASSWORD": passwd_email,
+    "SMTP_SERVER": EMAIL_SERVER,
+    "SMTP_PORT": PORT,
     "SENDER_NAME": sender_name,
     "SENDER_DEPARTMENT": sender_department,
     "COMPANY": sender_company,
@@ -41,6 +42,8 @@ required = {
 for key, value in required.items():
     if not value:
         raise ValueError(f"Missing environment variable: {key}")
+
+PORT = int(PORT)
 
 def send_email_now(subject, receiver_email, client_name, due_date, invoice_no, amount):
     msg = EmailMessage()
@@ -102,26 +105,25 @@ Best regards,
         logger.info(f"Email successfully sent to {receiver_email}")
 
     except smtplib.SMTPAuthenticationError:
-        logger.error(
-            "Authentication failed. "
-            "Check EMAIL or PASSWORD in your .env file."
+        logger.exception(
+            "Authentication failed. Check EMAIL or PASSWORD in your .env file."
         )
         raise
 
     except smtplib.SMTPConnectError:
-        logger.error("Could not connect to the SMTP server.")
+        logger.exception("Could not connect to the SMTP server")
         raise
 
     except smtplib.SMTPRecipientsRefused:
-        logger.error(f"Recipient address rejected: {receiver_email}")
+        logger.exception(f"Recipient address rejected: {receiver_email}")
         raise
 
-    except smtplib.SMTPException as e:
-        logger.error(f"SMTP error occurred: {e}")
+    except smtplib.SMTPException:
+        logger.exception("SMTP error occurred")
         raise
 
-    except Exception as e:
-        logger.exception(f"Unexpected error: {e}")
+    except Exception:
+        logger.exception("Unexpected error")
         raise
 
     

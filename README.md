@@ -30,6 +30,8 @@ automated-email-sender/
 │
 ├── invoices/
 │   └── customer_invoices.xlsx
+├── logs/
+│   └── email_sender.log
 ├── main.py
 ├── send_email.py
 ├── requirements.txt
