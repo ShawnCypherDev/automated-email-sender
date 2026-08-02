@@ -2,6 +2,11 @@
 
 import pytest
 from unittest.mock import patch, MagicMock
+from pathlib import Path
+import sys
+
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+sys.path.append(str(PROJECT_ROOT))
 
 from send_email import send_email_now
 

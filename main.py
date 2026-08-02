@@ -9,7 +9,9 @@ FILE_PATH = Path(__file__)
 SOURCE_DIR = FILE_PATH.resolve().parent if "__file__" in locals() else Path.cwd()
 
 SPREADSHEET_PATH = join(SOURCE_DIR, "invoices", "customer_invoices.xlsx")
-customers = pd.read_excel(SPREADSHEET_PATH)
+#customers = pd.read_excel(SPREADSHEET_PATH)
+def load_customers():
+    return pd.read_excel(SPREADSHEET_PATH)
 
 def query_data_and_send_email(df):
     """
@@ -22,7 +24,7 @@ def query_data_and_send_email(df):
         if (
             (present >= row["reminder_date"].date())
             and (row["has_paid"] == "no")
-            and (row["email_sent"] is False)
+            and (row["email_sent"] == False)
         ):
             logger.info(
                 f"Sending reminder to {row['email']} "
@@ -38,7 +40,7 @@ def query_data_and_send_email(df):
                     invoice_no=row["invoice_no"],
                     amount=row["amount"]
                 )
-                #df.loc[index, "email_sent"] = True
+                df.loc[index, "email_sent"] = True
                 email_counter += 1
             except Exception:
                 logger.exception(f"Failed to send email to {row['email']}")
@@ -49,5 +51,6 @@ def query_data_and_send_email(df):
 
 
 if __name__ == "__main__":
+    customers = load_customers()
     emails_sent = query_data_and_send_email(customers)
     logger.info(f"Total Emails Sent: {emails_sent}")

@@ -46,12 +46,30 @@ for key, value in required.items():
 PORT = int(PORT)
 
 def send_email_now(subject, receiver_email, client_name, due_date, invoice_no, amount):
+    """
+    Send an invoice reminder email to a customer.
+
+     Args:
+        subject: Email subject.
+        receiver_email: Recipient's email address.
+        client_name: Customer's name.
+        due_date: Invoice due date.
+        invoice_no: Invoice number.
+        amount: Outstanding invoice amount.
+
+    Raises:
+        SMTPAuthenticationError
+        SMTPConnectError
+        SMTPRecipientsRefused
+        SMTPException
+
+        If an SMTP-related error occurs.
+    """
     msg = EmailMessage()
     msg["Subject"] = subject
     msg["From"] = formataddr((f"{sender_company} - {sender_department}", f"{sender_email}"))
     msg["To"] = receiver_email
     msg["BCC"] = sender_email
-
 
     msg.set_content(
         f"""\
@@ -102,7 +120,7 @@ Best regards,
             server.login(sender_email, passwd_email)
             server.send_message(msg)
 
-        logger.info(f"Email successfully sent to {receiver_email}")
+        logger.info(f"Email successfully sent to {receiver_email} (Invoice: {invoice_no})")
 
     except smtplib.SMTPAuthenticationError:
         logger.exception(
@@ -127,7 +145,6 @@ Best regards,
         raise
 
     
-
 
 if __name__ == "__main__":
     send_email_now(
