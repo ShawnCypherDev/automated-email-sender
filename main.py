@@ -63,7 +63,7 @@ def query_data_and_send_email(df):
                     invoice_no=row["invoice_no"],
                     amount=row["amount"]
                 )
-                #df.loc[index, "email_sent"] = True
+                df.loc[index, "email_sent"] = True
                 email_counter += 1
             except Exception:
                 logger.exception(f"[CYPHER:{BUILD_SIGNATURE}] | Failed to send email to {row['email']}")
