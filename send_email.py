@@ -1,3 +1,8 @@
+# ==========================================================================================
+# SHAWNCYPHERDEV • Automated Email Sender
+# Version: v2.1.0
+# ==========================================================================================
+
 # Automation: Send and Schedule emails in Python
 from os import getenv
 import smtplib
@@ -6,6 +11,7 @@ from email.utils import formataddr
 from pathlib import Path
 from dotenv import load_dotenv
 from logger import logger
+from project_info import BUILD_SIGNATURE
 
 
 # Load the environment variables
@@ -120,28 +126,28 @@ Best regards,
             server.login(sender_email, passwd_email)
             server.send_message(msg)
 
-        logger.info(f"Email successfully sent to {receiver_email} (Invoice: {invoice_no})")
+        logger.info(f"[CYPHER:{BUILD_SIGNATURE}] | Email successfully sent to {receiver_email} (Invoice: {invoice_no})")
 
     except smtplib.SMTPAuthenticationError:
         logger.exception(
-            "Authentication failed. Check EMAIL or PASSWORD in your .env file."
+            f"[CYPHER:{BUILD_SIGNATURE}] | Authentication failed. Check EMAIL or PASSWORD in your .env file."
         )
         raise
 
     except smtplib.SMTPConnectError:
-        logger.exception("Could not connect to the SMTP server")
+        logger.exception(f"[CYPHER:{BUILD_SIGNATURE}] | Could not connect to the SMTP server")
         raise
 
     except smtplib.SMTPRecipientsRefused:
-        logger.exception(f"Recipient address rejected: {receiver_email}")
+        logger.exception(f"[CYPHER:{BUILD_SIGNATURE}] | Recipient address rejected: {receiver_email}")
         raise
 
     except smtplib.SMTPException:
-        logger.exception("SMTP error occurred")
+        logger.exception(f"[CYPHER:{BUILD_SIGNATURE}] | SMTP error occurred")
         raise
 
     except Exception:
-        logger.exception("Unexpected error")
+        logger.exception(f"[CYPHER:{BUILD_SIGNATURE}] | Unexpected error")
         raise
 
     

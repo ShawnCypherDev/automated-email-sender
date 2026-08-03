@@ -1,7 +1,8 @@
-"""
-This file here imports the logger, which will make my code cleaner and scalable,
-if or when I decide to expand this project
-"""
+# ==========================================================================================
+# SHAWNCYPHERDEV • Automated Email Sender
+# Version: v2.1.0
+# ==========================================================================================
+
 import logging
 from os import makedirs
 from os.path import join
